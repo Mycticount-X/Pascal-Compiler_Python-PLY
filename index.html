@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pascal-like Interpreter — Python PLY</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div>
+          <h1 class="brand-title">Pascal-like Interpreter</h1>
+          <div class="brand-sub">Python PLY &middot; Lexical Analyzer &middot; Parser (Yacc) &middot; Runtime Interpreter</div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div id="global-status" class="status-pill">
+          <span class="status-dot"></span>
+          <span id="global-status-text">Siap</span>
+        </div>
+        <button id="theme-toggle" class="btn-icon" type="button" title="Ganti tema terang/gelap" aria-label="Ganti tema">
+          <svg id="theme-icon" class="icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <main class="workspace">
+      <!-- Left: Code Editor -->
+      <section class="panel" aria-label="Editor Kode Pascal-like">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+            Source Code
+            <span id="active-filename" class="info-pill">SumAndAverage.pas</span>
+          </div>
+          <div class="panel-actions">
+            <label class="file-label" title="Unggah file .pas atau .txt">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              Upload
+              <input id="file-upload" type="file" accept=".pas,.txt,.p" hidden />
+            </label>
+            <button id="btn-download" class="btn-ghost" type="button" title="Unduh kode sebagai file .pas">
+              <svg class="icon" viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Unduh
+            </button>
+            <button id="btn-clear" class="btn-ghost" type="button" title="Bersihkan editor">
+              <svg class="icon" viewBox="0 0 24 24">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6M14 11v6"></path>
+              </svg>
+              Hapus
+            </button>
+          </div>
+        </div>
+
+        <div class="preset-bar">
+          <span class="preset-label">Preset Tugas:</span>
+          <button type="button" class="btn-preset" data-preset="Hello.pas">Hello.pas</button>
+          <button type="button" class="btn-preset active" data-preset="SumAndAverage.pas">SumAndAverage.pas</button>
+          <button type="button" class="btn-preset" data-preset="BigNumber.pas">BigNumber.pas</button>
+          <button type="button" class="btn-preset" data-preset="ListOddNumber.pas">ListOddNumber.pas</button>
+        </div>
+
+        <div class="editor-wrap">
+          <div id="line-numbers" class="line-numbers" aria-hidden="true"></div>
+          <textarea
+            id="code-editor"
+            spellcheck="false"
+            autocapitalize="off"
+            autocomplete="off"
+            autocorrect="off"
+            placeholder="Tulis kode Pascal-like di sini..."
+          ></textarea>
+        </div>
+
+        <div class="editor-footer">
+          <div class="editor-meta">
+            <span id="cursor-pos" class="meta-mono">Ln 1, Col 1</span>
+            <label class="option-check" title="Format nilai REAL menggunakan notasi ilmiah Pascal (mis. 2.0000000000000000E+001)">
+              <input id="opt-real-format" type="checkbox" checked />
+              Format REAL Pascal
+            </label>
+            <label class="steps-group" title="Batas maksimum langkah eksekusi untuk mencegah infinite loop">
+              <span>Max Steps</span>
+              <input id="opt-max-steps" class="steps-input" type="number" min="1" max="1000000" value="100000" />
+            </label>
+          </div>
+          <div class="run-group">
+            <span class="kbd-hint">Ctrl+Enter</span>
+            <button id="btn-run" class="btn-primary" type="button">
+              <svg class="icon" viewBox="0 0 24 24" style="fill: currentColor; stroke: none;">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span id="btn-run-label">Jalankan</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Inspector & Output -->
+      <section class="panel" aria-label="Hasil Analisis dan Output">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            Inspector &amp; Output
+          </div>
+          <div class="pipeline-bar">
+            <button id="phase-lex" type="button" class="phase-chip" data-jump="tokens" title="Lihat hasil Lexical Analyzer">1. Lexical</button>
+            <span class="phase-arrow">&rarr;</span>
+            <button id="phase-syn" type="button" class="phase-chip" data-jump="ast" title="Lihat hasil Syntax Analyzer (AST)">2. Syntax</button>
+            <span class="phase-arrow">&rarr;</span>
+            <button id="phase-run" type="button" class="phase-chip" data-jump="output" title="Lihat hasil eksekusi Interpreter">3. Runtime</button>
+          </div>
+        </div>
+
+        <nav class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" data-tab="output">
+            Output <span id="badge-output" class="tab-badge">0</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" data-tab="tokens">
+            Tokens <span id="badge-tokens" class="tab-badge">0</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" data-tab="ast">
+            AST <span id="badge-ast" class="tab-badge">-</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" data-tab="variables">
+            Variables <span id="badge-vars" class="tab-badge">0</span>
+          </button>
+        </nav>
+
+        <!-- Tab 1: Output -->
+        <div id="tab-output" class="tab-pane active" role="tabpanel">
+          <div class="pane-toolbar">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="meta-program" class="info-pill hidden">PROGRAM</span>
+              <span id="meta-elapsed" class="meta-mono"></span>
+            </div>
+            <button id="btn-copy-output" class="btn-ghost" type="button">
+              <svg class="icon" viewBox="0 0 24 24">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              Salin Output
+            </button>
+          </div>
+          <div class="pane-scroll">
+            <div id="console-output" class="console-box">
+              <span class="console-placeholder">Klik <strong>Jalankan</strong> (atau tekan <code>Ctrl + Enter</code>) untuk menjalankan kode melalui fase Lexical Analyzer, Parser, dan Interpreter.</span>
+            </div>
+            <div id="error-stack" class="error-stack hidden"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Tokens -->
+        <div id="tab-tokens" class="tab-pane" role="tabpanel">
+          <div class="pane-toolbar">
+            <div class="filter-row">
+              <input id="token-search" class="search-input" type="search" placeholder="Cari tipe atau nilai token..." />
+              <select id="token-category" class="select-input" aria-label="Filter kategori token">
+                <option value="all">Semua Kategori</option>
+                <option value="keyword">Keyword</option>
+                <option value="identifier">Identifier</option>
+                <option value="literal">Literal</option>
+                <option value="operator">Operator</option>
+                <option value="delimiter">Delimiter</option>
+              </select>
+            </div>
+            <span id="token-summary" class="meta-mono">0 token</span>
+          </div>
+          <div class="pane-scroll flush">
+            <div id="tokens-empty" class="empty-state">Belum ada token. Jalankan kode untuk melihat hasil Lexical Analyzer.</div>
+            <table id="tokens-table" class="hidden">
+              <thead>
+                <tr>
+                  <th style="width:52px">#</th>
+                  <th style="width:140px">Type</th>
+                  <th>Value</th>
+                  <th style="width:68px; text-align:right">Line</th>
+                </tr>
+              </thead>
+              <tbody id="tokens-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 3: AST -->
+        <div id="tab-ast" class="tab-pane" role="tabpanel">
+          <div class="pane-toolbar">
+            <div class="seg-toggle" role="group" aria-label="Mode tampilan AST">
+              <button id="ast-mode-tree" type="button" class="active">Visual Tree</button>
+              <button id="ast-mode-raw" type="button">Raw Tuple</button>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-ast-expand" class="btn-ghost" type="button">Expand All</button>
+              <button id="btn-ast-collapse" class="btn-ghost" type="button">Collapse All</button>
+              <button id="btn-copy-ast" class="btn-ghost" type="button">
+                <svg class="icon" viewBox="0 0 24 24">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Salin
+              </button>
+            </div>
+          </div>
+          <div class="pane-scroll">
+            <div id="ast-empty" class="empty-state">Belum ada AST. Jalankan kode yang valid untuk melihat pohon sintaks.</div>
+            <div id="ast-tree" class="ast-tree hidden"></div>
+            <pre id="ast-raw" class="ast-raw hidden"></pre>
+          </div>
+        </div>
+
+        <!-- Tab 4: Variables -->
+        <div id="tab-variables" class="tab-pane" role="tabpanel">
+          <div class="pane-toolbar">
+            <span>State variabel akhir saat runtime</span>
+            <span id="vars-summary" class="meta-mono">0 variabel</span>
+          </div>
+          <div class="pane-scroll flush">
+            <div id="vars-empty" class="empty-state">Tidak ada variabel yang dideklarasikan atau program belum dijalankan.</div>
+            <table id="vars-table" class="hidden">
+              <thead>
+                <tr>
+                  <th>Nama Variabel</th>
+                  <th style="width:120px">Tipe</th>
+                  <th>Nilai</th>
+                  <th style="width:120px">Status</th>
+                </tr>
+              </thead>
+              <tbody id="vars-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-note">
+      <span>Endpoint: <code>POST /run</code> &middot; Didukung oleh <code>Interpreter.py</code> (Python PLY Lex &amp; Yacc)</span>
+      <span>Compilation Technique &middot; Project 2</span>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
