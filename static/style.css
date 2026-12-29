@@ -950,3 +950,28 @@ details[open] > .ast-summary > .ast-caret {
     min-height: 320px;
     }
 }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#code-editor:focus-visible { outline-offset: -2px; }
+
+/* Desktop: workspace pas satu layar, scroll hanya di dalam panel */
+@media (min-width: 981px) {
+    .app-shell { height: 100vh; height: 100dvh; min-height: 640px; }
+    .workspace { min-height: 0; grid-template-rows: minmax(0, 1fr); }
+    .editor-wrap { min-height: 0; max-height: none; }
+    .tab-pane { max-height: none; }
+}
+
+/* Ponsel: font 16px mencegah zoom otomatis di iOS */
+@media (max-width: 600px) {
+    .app-shell { padding: 8px; }
+    #code-editor, .line-numbers { font-size: 16px; }
+    .kbd-hint, .brand-sub { display: none; }
+}
+
+.error-card-list li.jumpable { cursor: pointer; }
+.error-card-list li.jumpable:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+}

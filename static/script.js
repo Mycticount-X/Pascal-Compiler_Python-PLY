@@ -705,5 +705,118 @@ async function runCode() {
 
 el.btnRun.addEventListener("click", runCode);
 
+(() => {
+    const ed = el.editor;
+    const KEY = "pascal-draft";
+    ed.setAttribute("wrap", "off");
+
+    const save = () => {
+        try {
+            localStorage.setItem(KEY, JSON.stringify({ name: state.currentFile, code: ed.value }));
+        } catch {}
+    };
+    const markStale = () => {
+        if (state.lastResult && !el.btnRun.disabled) setGlobalStatus("", "Kode berubah, jalankan ulang");
+    };
+    const refresh = () => { updateLineNumbers(); updateCursorPos(); };
+
+    try {
+        const draft = JSON.parse(localStorage.getItem(KEY));
+        if (draft && typeof draft.code === "string") {
+            ed.value = draft.code;
+            state.currentFile = draft.name;
+            el.activeFilename.textContent = draft.name;
+            document.querySelectorAll(".btn-preset").forEach((b) =>
+                b.classList.toggle("active", PRESETS[b.dataset.preset] === draft.code));
+            refresh();
+        }
+    } catch {}
+
+    ed.addEventListener("input", () => { save(); markStale(); });
+    window.addEventListener("pagehide", save);
+
+    // Konfirmasi sebelum kode buatan sendiri tertimpa
+    const guard = (container, selector) => {
+        container.addEventListener("click", (e) => {
+            if (!e.target.closest(selector)) return;
+            const custom = ed.value.trim() && !Object.values(PRESETS).includes(ed.value);
+            if (custom && !confirm("Kode yang Anda ubah akan hilang. Lanjutkan?")) {
+                e.stopPropagation();
+            } else {
+                setTimeout(() => { save(); markStale(); });
+            }
+        }, true);
+    };
+    guard(document.querySelector(".preset-bar"), ".btn-preset");
+    guard(el.btnClear.parentElement, "#btn-clear");
+
+    // Tab, Shift+Tab, dan auto-indent yang tetap bisa di-Undo
+    const insert = (text) => document.execCommand("insertText", false, text);
+    let escaped = false;
+
+    ed.parentElement.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { escaped = true; return; }
+        if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+        const { selectionStart: start, selectionEnd: end, value } = ed;
+        const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+
+        if (e.key === "Tab") {
+            e.stopPropagation();
+            if (escaped) { escaped = false; return; } // Esc lalu Tab: keluar editor
+            e.preventDefault();
+            if (!e.shiftKey && !value.slice(start, end).includes("\n")) {
+                insert("    ");
+                return;
+            }
+            const effectiveEnd = end > start && value[end - 1] === "\n" ? end - 1 : end;
+            let lineEnd = value.indexOf("\n", effectiveEnd);
+            if (lineEnd < 0) lineEnd = value.length;
+            const block = value.slice(lineStart, lineEnd);
+            const next = e.shiftKey ? block.replace(/^ {1,4}/gm, "") : block.replace(/^/gm, "    ");
+            if (next === block) return;
+            ed.setSelectionRange(lineStart, lineEnd);
+            insert(next);
+            ed.setSelectionRange(lineStart, lineStart + next.length);
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            const line = value.slice(lineStart, start);
+            let indent = line.match(/^ */)[0];
+            if (/\b(begin|var|then|else|do)\s*$/i.test(line)) indent += "    ";
+            insert("\n" + indent);
+        }
+        if (e.key !== "Shift") escaped = false;
+    }, true);
+
+    // Cegah eksekusi ganda lewat Ctrl+Enter
+    const originalRun = runCode;
+    runCode = () => (el.btnRun.disabled ? Promise.resolve() : originalRun());
+    el.btnRun.removeEventListener("click", originalRun);
+    el.btnRun.addEventListener("click", () => runCode());
+
+    // Klik pesan error untuk lompat ke barisnya
+    const lineOf = (node) => Number((/\bline\s+(\d+)/i.exec(node.textContent) || [])[1]);
+    new MutationObserver(() => {
+        el.errorStack.querySelectorAll("li").forEach((li) => {
+            if (!lineOf(li)) return;
+            li.classList.add("jumpable");
+            li.tabIndex = 0;
+        });
+    }).observe(el.errorStack, { childList: true });
+
+    const jump = (e) => {
+        const li = e.target.closest("li.jumpable");
+        if (!li || (e.type === "keydown" && e.key !== "Enter")) return;
+        const rows = ed.value.split("\n");
+        const n = Math.min(lineOf(li), rows.length);
+        const pos = rows.slice(0, n - 1).join("\n").length + (n > 1 ? 1 : 0);
+        ed.focus();
+        ed.setSelectionRange(pos, pos + rows[n - 1].length);
+        ed.scrollTop = Math.max(0, (n - 4) * parseFloat(getComputedStyle(ed).lineHeight));
+        updateCursorPos();
+    };
+    el.errorStack.addEventListener("click", jump);
+    el.errorStack.addEventListener("keydown", jump);
+})();
+
 /* Initial load */
 loadPreset("SumAndAverage.pas");
