@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import Interpreter
@@ -26,6 +27,10 @@ app = FastAPI(
     description="API untuk Lexical Analyzer, Syntax Analyzer (Parser), dan Interpreter Pascal-like berbasis Python PLY.",
     version="1.0.0",
 )
+
+STATIC_DIR = BASE_DIR / "static"
+if STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 # Guard untuk state global di dalam Interpreter.py (lexer, lexical_errors, syntax_errors)
 _exec_lock = threading.Lock()
